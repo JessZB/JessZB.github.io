@@ -8,13 +8,16 @@ import Projects from '../components/Projects.astro';
 import Timeline from '../components/Timeline.astro';
 import Contact from '../components/Contact.astro';
 import Footer from '../components/Footer.astro';
+import { buildHomeJsonLd, HOME_DESCRIPTION, HOME_TITLE } from '../utils/seo';
 ---
 
 <Layout
-  title="Jesús Zapata | Computer Engineer & Full-Stack Developer"
-  description="Portafolio de Jesús Zapata — Ingeniero en Informática y Desarrollador Full-Stack venezolano con más de 3 años de experiencia profesional. JESSZB.DEV"
+  fullTitle={HOME_TITLE}
+  description={HOME_DESCRIPTION}
   locale="es"
+  ogType="profile"
   canonicalPath="/"
+  jsonLd={buildHomeJsonLd()}
 >
   <Navbar />
   <main id="main" tabindex="-1">

@@ -1,5 +1,6 @@
 ---
 // ThemeToggle — switches between arepa (default) and coffee themes
+import ThemeIcon from './ThemeIcon.astro';
 ---
 
 <button
@@ -10,7 +11,7 @@
 >
   <!-- Arepa icon (Light mode) -->
   <span id="theme-icon-arepa" class="theme-icon arepa-icon" aria-hidden="true">
-    <svg width="22" height="22" viewBox="0 0 100 60" fill="currentColor"><path d="M5 26 v8 a45 24 0 0 0 90 0 v-8z" opacity="0.6"/><ellipse cx="50" cy="26" rx="45" ry="24"/><path d="M14 30 Q20 16 40 14" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.4"/><ellipse cx="68" cy="32" rx="12" ry="6" fill="#000" opacity="0.18"/><ellipse cx="34" cy="34" rx="8" ry="4" fill="#000" opacity="0.15"/></svg>
+    <ThemeIcon kind="arepa" variant="ui" size={22} />
   </span>
 
   <!-- Toggle pill -->
@@ -20,7 +21,7 @@
 
   <!-- Coffee icon (Dark mode) -->
   <span id="theme-icon-coffee" class="theme-icon coffee-icon" aria-hidden="true">
-    <svg width="22" height="22" viewBox="0 0 100 60" fill="currentColor"><ellipse cx="50" cy="51" rx="46" ry="8" opacity="0.55"/><path d="M20 22 Q20 51 50 51 Q80 51 80 22z"/><ellipse cx="50" cy="22" rx="30" ry="9"/><ellipse cx="50" cy="23" rx="25" ry="6" fill="#000" opacity="0.5"/><path d="M80 26 Q99 26 94 38 Q90 46 76 44" stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M28 30 Q30 44 40 48" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.35"/><path d="M40 14 Q36 8 40 3 M58 14 Q54 8 58 3" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.5"/></svg>
+    <ThemeIcon kind="coffee" variant="ui" size={22} />
   </span>
 </button>
 

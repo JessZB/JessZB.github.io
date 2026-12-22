@@ -10,6 +10,7 @@ import ProjectCard from '../../components/ProjectCard.astro';
 import LightboxGallery from '../../components/LightboxGallery.astro';
 import { getProjectImage } from '../../utils/projectImages';
 import { projects, getProjectBySlug, getRelatedProjects } from '../../data/projects';
+import { buildProjectJsonLd, DEFAULT_OG_IMAGE, toAbsoluteUrl } from '../../utils/seo';
 
 export function getStaticPaths() {
   return projects.map((p) => ({ params: { slug: p.slug } }));
@@ -56,13 +57,28 @@ const description = project.description[lang];
 const fullDescription = project.fullDescription[lang];
 const timeWorked = project.timeWorked[lang];
 const figure = project.figure;
+
+const ogImageAsset = hasImages
+  ? await getImage({ src: getProjectImage(project.images[0]), width: 1200, format: 'jpeg', quality: 85 })
+  : null;
+const ogImageSrc = ogImageAsset ? ogImageAsset.src : DEFAULT_OG_IMAGE;
+const ogImageWidth = ogImageAsset ? (Number(ogImageAsset.attributes.width) || 1200) : 1200;
+const ogImageHeight = ogImageAsset ? (Number(ogImageAsset.attributes.height) || 630) : 630;
+const ogImageUrl = toAbsoluteUrl(ogImageSrc);
+const projectJsonLd = buildProjectJsonLd(project, ogImageUrl);
 ---
 
 <Layout
-  title={title}
+  title={`${title} — Proyecto de Jesús Zapata`}
   description={description}
   locale="es"
-  canonicalPath={`/projects/${slug}`}
+  ogType="article"
+  ogImage={ogImageSrc}
+  ogImageWidth={ogImageWidth}
+  ogImageHeight={ogImageHeight}
+  ogImageAlt={`${title} — ${description}`}
+  canonicalPath={`/projects/${slug}/`}
+  jsonLd={projectJsonLd}
 >
   <Navbar />
 
@@ -253,7 +269,7 @@ const figure = project.figure;
         data-aria-en="Project navigation"
       >
         {neighbours.map((n) => (
-          <a href={`/projects/${n.project.slug}`} class={`neighbour ${n.key === 'next' ? 'neighbour-next' : ''}`}>
+          <a href={`/projects/${n.project.slug}/`} class={`neighbour ${n.key === 'next' ? 'neighbour-next' : ''}`}>
             <span class="neighbour-dir" data-i18n={`projects.detail.${n.key}`}>{n.key === 'prev' ? 'Proyecto anterior' : 'Proyecto siguiente'}</span>
             <span class="neighbour-title font-heading font-bold text-text-primary">{n.project.title}</span>
             <span class="text-[0.9375rem] text-text-secondary" data-i18n={`projects.filters.${n.project.category}`}>{n.project.category === 'own' ? 'Propios' : 'Colaborativos'}</span>

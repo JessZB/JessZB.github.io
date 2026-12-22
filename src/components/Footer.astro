@@ -1,6 +1,7 @@
 ---
 // Footer — JESSZB.DEV branding, theme-aware counter, full i18n
 import identity from '../data/identity.json';
+import ThemeIcon from './ThemeIcon.astro';
 ---
 
 <footer class="bg-bg-deep border-t border-primary/10 relative overflow-hidden">
@@ -34,13 +35,13 @@ import identity from '../data/identity.json';
       <!-- Right: socials + counter -->
       <div class="flex items-center gap-5">
         <!-- Socials -->
-        <a href={identity.identity.social.github} target="_blank" rel="noopener noreferrer" class="footer-icon" aria-label="GitHub">
+        <a href={identity.identity.social.github} target="_blank" rel="me noopener noreferrer" class="footer-icon" aria-label="GitHub">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
         </a>
-        <a href={identity.identity.social.linkedin} target="_blank" rel="noopener noreferrer" class="footer-icon" aria-label="LinkedIn">
+        <a href={identity.identity.social.linkedin} target="_blank" rel="me noopener noreferrer" class="footer-icon" aria-label="LinkedIn">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
         </a>
-        <a href={identity.identity.social.twitter} target="_blank" rel="noopener noreferrer" class="footer-icon" aria-label="Twitter / X">
+        <a href={identity.identity.social.twitter} target="_blank" rel="me noopener noreferrer" class="footer-icon" aria-label="Twitter / X">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"/></svg>
         </a>
 
@@ -53,7 +54,8 @@ import identity from '../data/identity.json';
           data-title-en="Click me!"
         >
           <span id="counter-icon" class="flex items-center justify-center group-hover:scale-125 group-active:scale-125 transition-transform text-primary-text" aria-hidden="true">
-            <!-- Icon will be injected by script -->
+            <ThemeIcon kind="arepa" variant="ui" size={20} class="counter-icon-arepa" />
+            <ThemeIcon kind="coffee" variant="ui" size={20} class="counter-icon-coffee" />
           </span>
           <span id="counter-count" class="font-mono font-medium">0</span>
           <span
@@ -120,51 +122,33 @@ import identity from '../data/identity.json';
     color: var(--color-primary-text);
     scale: 0.88;
   }
+
+  .counter-icon-coffee {
+    display: none;
+  }
+
+  :global([data-theme="coffee"]) .counter-icon-arepa {
+    display: none;
+  }
+
+  :global([data-theme="coffee"]) .counter-icon-coffee {
+    display: block;
+  }
 </style>
 
 <script>
   import '../scripts/aria-lang';
 
   let count = 0;
-  let themeObserver: MutationObserver | null = null;
-
-  const ICONS = {
-    arepa: `<svg width="20" height="20" viewBox="0 0 100 60" fill="currentColor"><path d="M5 26 v8 a45 24 0 0 0 90 0 v-8z" opacity="0.6"/><ellipse cx="50" cy="26" rx="45" ry="24"/><path d="M14 30 Q20 16 40 14" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.4"/><ellipse cx="68" cy="32" rx="12" ry="6" fill="#000" opacity="0.18"/><ellipse cx="34" cy="34" rx="8" ry="4" fill="#000" opacity="0.15"/></svg>`,
-    coffee: `<svg width="20" height="20" viewBox="0 0 100 60" fill="currentColor"><ellipse cx="50" cy="51" rx="46" ry="8" opacity="0.55"/><path d="M20 22 Q20 51 50 51 Q80 51 80 22z"/><ellipse cx="50" cy="22" rx="30" ry="9"/><ellipse cx="50" cy="23" rx="25" ry="6" fill="#000" opacity="0.5"/><path d="M80 26 Q99 26 94 38 Q90 46 76 44" stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M28 30 Q30 44 40 48" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.35"/><path d="M40 14 Q36 8 40 3 M58 14 Q54 8 58 3" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.5"/></svg>`
-  };
 
   function initFooter(): void {
     const btn = document.getElementById('fun-counter');
     const display = document.getElementById('counter-count');
-    const iconContainer = document.getElementById('counter-icon');
-
-    // Disconnect existing observer before re-creating
-    if (themeObserver) {
-      themeObserver.disconnect();
-      themeObserver = null;
-    }
 
     // Restore counter from localStorage (persists across navigations)
     const saved = localStorage.getItem('jesszb-counter');
     count = saved ? parseInt(saved, 10) || 0 : 0;
     if (display) display.textContent = count.toString();
-
-    function updateIcon(): void {
-      const theme = document.documentElement.getAttribute('data-theme') || 'arepa';
-      if (iconContainer) {
-        iconContainer.innerHTML = theme === 'coffee' ? ICONS.coffee : ICONS.arepa;
-      }
-    }
-
-    // Init icon
-    updateIcon();
-
-    // Watch theme changes on <html> (only update icon, don't reset counter)
-    const htmlEl = document.documentElement;
-    themeObserver = new MutationObserver(() => {
-      updateIcon();
-    });
-    themeObserver.observe(htmlEl, { attributes: true, attributeFilter: ['data-theme'] });
 
     btn?.addEventListener('click', () => {
       count++;

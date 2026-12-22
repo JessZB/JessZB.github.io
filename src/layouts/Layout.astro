@@ -4,35 +4,53 @@ import { ClientRouter } from 'astro:transitions';
 import ThemeCurtain from '../components/ThemeCurtain.astro';
 import esData from '../data/es.ts';
 import enData from '../data/en.ts';
+import {
+  AUTHOR_NAME,
+  buildHomeJsonLd,
+  DEFAULT_OG_ALT,
+  DEFAULT_OG_IMAGE,
+  HOME_DESCRIPTION,
+  HOME_TITLE,
+  normalizeCanonicalPath,
+  SITE_NAME,
+  SITE_URL,
+  toAbsoluteUrl,
+  TWITTER_CREATOR,
+} from '../utils/seo';
 
 interface Props {
   title?: string;
+  fullTitle?: string;
   description?: string;
   locale?: 'es' | 'en';
   ogImage?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
+  ogImageAlt?: string;
+  ogType?: 'website' | 'profile' | 'article';
   canonicalPath?: string;
+  jsonLd?: Record<string, unknown>;
 }
 
 const {
   title,
+  fullTitle,
   description,
   locale = 'es',
-  ogImage = '/og-image.png',
+  ogImage = DEFAULT_OG_IMAGE,
+  ogImageWidth = 1200,
+  ogImageHeight = 630,
+  ogImageAlt = DEFAULT_OG_ALT,
+  ogType = 'website',
   canonicalPath = '',
+  jsonLd,
 } = Astro.props;
 
-const siteName = 'JESSZB.DEV';
-const siteUrl = 'https://jesszb.github.io';
-const pageTitle = title
-  ? `${title} | ${siteName}`
-  : `${siteName} — Jesús Zapata | Computer Engineer & Full-Stack Developer`;
-const pageDesc =
-  description ||
-  (locale === 'es'
-    ? 'Portafolio de Jesús Zapata — Ingeniero en Informática y Desarrollador Full-Stack venezolano con más de 3 años de experiencia profesional.'
-    : 'Portfolio of Jesús Zapata — Venezuelan Computer Engineer and Full-Stack Developer with 3+ years of professional experience.');
-
-const canonicalUrl = `${siteUrl}${canonicalPath}`;
+const pageTitle = fullTitle ?? (title ? `${title} | ${SITE_NAME}` : HOME_TITLE);
+const pageDesc = description || HOME_DESCRIPTION;
+const canonicalUrl = `${SITE_URL}${normalizeCanonicalPath(canonicalPath)}`;
+const ogImageUrl = toAbsoluteUrl(ogImage);
+const schemaGraph = jsonLd ?? buildHomeJsonLd();
 
 // Pass translations as JSON strings for client-side i18n engine
 const translations = {
@@ -49,37 +67,52 @@ const translations = {
 
     <!-- Primary Meta Tags -->
     <title>{pageTitle}</title>
-    <meta name="title" content={pageTitle} />
     <meta name="description" content={pageDesc} />
-    <meta name="author" content="Jesús Zapata" />
-    <meta name="robots" content="index, follow" />
-    <meta name="theme-color" content="#F5C542" />
+    <meta name="author" content={AUTHOR_NAME} />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="theme-color" content="#F5A623" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14100D" media="(prefers-color-scheme: dark)" />
 
-    <!-- Canonical -->
+    <!-- Canonical & AI discovery -->
     <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" type="text/plain" title="LLMs summary" href="/llms.txt" />
 
     <!-- Open Graph -->
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    {ogType === 'profile' && (
+      <>
+        <meta property="profile:first_name" content="Jesús" />
+        <meta property="profile:last_name" content="Zapata" />
+        <meta property="profile:username" content="JessZB" />
+      </>
+    )}
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={pageDesc} />
-    <meta property="og:image" content={`${siteUrl}${ogImage}`} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={`${siteName} — Jesús Zapata, Computer Engineer & Full-Stack Developer`} />
-    <meta property="og:site_name" content={siteName} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content={String(ogImageWidth)} />
+    <meta property="og:image:height" content={String(ogImageHeight)} />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:locale" content={locale === 'es' ? 'es_VE' : 'en_US'} />
+    <meta property="og:locale:alternate" content={locale === 'es' ? 'en_US' : 'es_VE'} />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content={TWITTER_CREATOR} />
     <meta name="twitter:url" content={canonicalUrl} />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={pageDesc} />
-    <meta name="twitter:image" content={`${siteUrl}${ogImage}`} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
 
-    <!-- Favicon -->
+    <!-- Favicons & Web App Manifest -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
 
     <!-- Fonts (self-hosted; preload only the above-the-fold files) -->
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/chakra-petch-latin-700.woff2" />
@@ -88,21 +121,8 @@ const translations = {
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/chakra-petch-latin-600.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/inter-latin-400-700.woff2" />
 
-    <!-- Structured Data: Person -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Person",
-        "name": "Jesús Zapata",
-        "url": "https://jesszb.github.io",
-        "jobTitle": "Computer Engineer & Full-Stack Developer",
-        "nationality": "Venezuelan",
-        "sameAs": [
-          "https://github.com/JessZB",
-          "https://www.linkedin.com/in/tech-jesus-zapata/"
-        ]
-      }
-    </script>
+    <!-- Structured Data (JSON-LD @graph) -->
+    <script type="application/ld+json" set:html={JSON.stringify(schemaGraph)} />
 
     <!-- Theme Init (must run BEFORE paint to avoid flash) -->
     <script is:inline>
