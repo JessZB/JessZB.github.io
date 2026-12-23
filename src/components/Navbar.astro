@@ -110,12 +110,16 @@ import LangToggle from './LangToggle.astro';
     color: var(--color-text-secondary);
     text-decoration: none;
     border-radius: 0.5rem;
-    transition: all 0.2s ease;
+    transition: color 0.2s ease, background-color 0.2s ease;
+  }
+
+  #navbar {
+    contain: layout style;
   }
 
   #navbar.scrolled {
     background-color: color-mix(in srgb, var(--color-bg-deep) 92%, transparent);
-    backdrop-filter: blur(16px);
+    backdrop-filter: blur(8px);
     border-bottom: 1px solid color-mix(in srgb, var(--color-primary) 10%, transparent);
   }
 
@@ -150,21 +154,27 @@ import LangToggle from './LangToggle.astro';
 
 <script>
   let lastScroll = 0;
-  let scrollHandler: (() => void) | null = null;
+  let isHidden = false;
+  let isScrolled = false;
+  let scrollTicking = false;
   let menuOpen = false;
   let sectionObserver: IntersectionObserver | null = null;
+  let navAbort: AbortController | null = null;
 
   const SECTION_IDS = ['about', 'stack', 'projects', 'experience', 'contact'];
 
-  function teardownSectionSpy(): void {
+  function teardownNavbar(): void {
     sectionObserver?.disconnect();
     sectionObserver = null;
+    navAbort?.abort();
+    navAbort = null;
   }
 
   // Marks the nav link of the section that holds the upper-centre line of the viewport.
   // Home only: detail pages have none of these sections, so no link is active there.
   function initSectionSpy(): void {
-    teardownSectionSpy();
+    sectionObserver?.disconnect();
+    sectionObserver = null;
     const links = document.querySelectorAll<HTMLAnchorElement>('#navbar a[href^="/#"]');
     const setActive = (id: string | null) => {
       links.forEach((link) => {
@@ -178,8 +188,6 @@ import LangToggle from './LangToggle.astro';
     const sections = SECTION_IDS.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
     if (sections.length === 0 || !('IntersectionObserver' in window)) return;
 
-    // The observer only signals when a section crosses a thin band at ~38% of the viewport;
-    // the active section is then the last one whose top is above that line.
     const update = () => {
       const line = window.innerHeight * 0.38;
       let active: string | null = null;
@@ -194,14 +202,23 @@ import LangToggle from './LangToggle.astro';
   }
 
   function initNavbar(): void {
+    teardownNavbar();
+    navAbort = new AbortController();
+    const { signal } = navAbort;
+
     const navbar = document.getElementById('navbar');
     const menuBtn = document.getElementById('mobile-menu-btn');
     const mobileMenu = document.getElementById('mobile-menu');
+    if (!navbar) return;
 
-    // Remove old scroll listener before re-adding
-    if (scrollHandler) {
-      window.removeEventListener('scroll', scrollHandler);
-    }
+    // Always restore visible navbar & sync scroll state on every mount/ClientRouter navigation
+    const mountedAt = performance.now();
+    lastScroll = window.scrollY;
+    isHidden = false;
+    isScrolled = lastScroll > 50;
+    navbar.style.transform = 'translateY(0)';
+    navbar.classList.toggle('scrolled', isScrolled);
+    menuOpen = false;
 
     function closeMenu() {
       menuOpen = false;
@@ -215,27 +232,35 @@ import LangToggle from './LangToggle.astro';
       menuBtn?.setAttribute('aria-expanded', 'false');
     }
 
-    scrollHandler = () => {
-      const current = window.scrollY;
-
-      if (current > lastScroll && current > 100) {
-        navbar!.style.transform = 'translateY(-100%)';
-        if (menuOpen) closeMenu();
-      } else {
-        navbar!.style.transform = 'translateY(0)';
-      }
-
-      if (current > 50) {
-        navbar!.classList.add('scrolled');
-      } else {
-        navbar!.classList.remove('scrolled');
-      }
-
-      lastScroll = current;
+    const onScroll = () => {
+      if (scrollTicking) return;
+      scrollTicking = true;
+      requestAnimationFrame(() => {
+        const current = window.scrollY;
+        const delta = current - lastScroll;
+        const isProgrammaticJump = performance.now() - mountedAt <= 500 || Math.abs(delta) >= 300;
+        let shouldHide = isHidden;
+        if (current <= 100 || delta < -4 || isProgrammaticJump) {
+          shouldHide = false;
+        } else if (current > 120 && delta > 6) {
+          shouldHide = true;
+        }
+        if (shouldHide !== isHidden) {
+          isHidden = shouldHide;
+          navbar.style.transform = isHidden ? 'translateY(-100%)' : 'translateY(0)';
+          if (isHidden && menuOpen) closeMenu();
+        }
+        const shouldScroll = current > 50;
+        if (shouldScroll !== isScrolled) {
+          isScrolled = shouldScroll;
+          navbar.classList.toggle('scrolled', isScrolled);
+        }
+        lastScroll = current;
+        scrollTicking = false;
+      });
     };
-    window.addEventListener('scroll', scrollHandler);
+    window.addEventListener('scroll', onScroll, { passive: true, signal });
 
-    // Mobile menu toggle
     menuBtn?.addEventListener('click', () => {
       menuOpen = !menuOpen;
       const lines = menuBtn.querySelectorAll('.burger-line');
@@ -248,16 +273,15 @@ import LangToggle from './LangToggle.astro';
       } else {
         closeMenu();
       }
-    });
+    }, { signal });
 
-    // Close mobile menu on nav link click
     mobileMenu?.querySelectorAll('a').forEach((link) => {
-      link.addEventListener('click', closeMenu);
+      link.addEventListener('click', closeMenu, { signal });
     });
 
     initSectionSpy();
   }
 
   document.addEventListener('astro:page-load', initNavbar);
-  document.addEventListener('astro:before-swap', teardownSectionSpy);
+  document.addEventListener('astro:before-swap', teardownNavbar);
 </script>

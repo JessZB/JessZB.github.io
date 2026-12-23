@@ -348,15 +348,13 @@ main:focus {
   .card-base {
     @apply bg-bg-surface border border-white/5 rounded-2xl;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
-    /* translate/scale (not transform) so GSAP's inline transform cannot override them */
-    transition: translate 0.3s ease, scale 0.15s ease-out, box-shadow 0.3s ease;
+    transition: translate 0.25s ease, scale 0.15s ease-out, box-shadow 0.25s ease;
   }
 
   /* Hover lift: mouse/trackpad only, so touch never gets a "stuck" state */
   @media (hover: hover) and (pointer: fine) {
     .card-base:not(.card-base--no-hover):hover {
-      /* !important: GSAP stagger writes inline translate/scale: none on project cards */
-      translate: 0 -6px !important;
+      translate: 0 -6px;
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(245, 197, 66, 0.1);
     }
   }
@@ -390,7 +388,7 @@ main:focus {
 
   .btn-primary {
     @apply inline-flex items-center gap-2 px-6 py-3 rounded-full font-heading font-semibold
-           fine:hover:scale-105 active:scale-95 transition-all duration-300;
+           fine:hover:scale-105 active:scale-95 transition-[transform,box-shadow,background-color,color] duration-200;
     color: #110D0A;
     background-image: linear-gradient(135deg, var(--color-primary), var(--color-primary-light));
     box-shadow: 0 4px 10px rgba(245, 166, 35, 0.2);
@@ -410,7 +408,7 @@ main:focus {
     @apply inline-flex items-center gap-2 px-6 py-3 rounded-full font-heading font-semibold
            border-2 border-primary text-text-primary
            fine:hover:bg-primary active:bg-primary active:scale-95
-           transition-all duration-300;
+           transition-[transform,box-shadow,background-color,color] duration-200;
   }
 
   /* Dark label only while the fill is shown (hover on real pointers, or pressed) */
@@ -550,8 +548,24 @@ main:focus {
   100% { transform: translateY(-100%); }
 }
 
-/* Theme transition */
-html {
-  transition: background-color 0.3s ease;
+/* GPU-composited scroll reveals (opacity + transform only; zero JS tween overhead) */
+.reveal-pending [data-animate]:not(.is-revealed),
+.reveal-pending [data-animate-left]:not(.is-revealed),
+.reveal-pending [data-animate-right]:not(.is-revealed),
+.reveal-pending [data-animate-stagger]:not(.is-revealed) > * {
+  opacity: 0;
 }
+.reveal-pending [data-animate]:not(.is-revealed) { transform: translate3d(0, 28px, 0); }
+.reveal-pending [data-animate-left]:not(.is-revealed) { transform: translate3d(-40px, 0, 0); }
+.reveal-pending [data-animate-right]:not(.is-revealed) { transform: translate3d(40px, 0, 0); }
+.reveal-pending [data-animate-stagger]:not(.is-revealed) > * { transform: translate3d(0, 22px, 0); }
+
+[data-animate], [data-animate-left], [data-animate-right], [data-animate-stagger] > * {
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1), transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+[data-animate-stagger].is-revealed > *:nth-child(2) { transition-delay: 50ms; }
+[data-animate-stagger].is-revealed > *:nth-child(3) { transition-delay: 100ms; }
+[data-animate-stagger].is-revealed > *:nth-child(4) { transition-delay: 150ms; }
+[data-animate-stagger].is-revealed > *:nth-child(5) { transition-delay: 200ms; }
+[data-animate-stagger].is-revealed > *:nth-child(n+6) { transition-delay: 250ms; }
 

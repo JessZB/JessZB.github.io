@@ -9,18 +9,18 @@ import ThemeIcon from './ThemeIcon.astro';
     <!-- Themed message -->
     <p id="curtain-message-arepa" class="curtain-message" data-show-on="arepa">
       <span class="curtain-icon">
-        <ThemeIcon kind="arepa" variant="hero" size={60} />
+        <ThemeIcon kind="arepa" size={56} />
       </span>
       <span class="curtain-text">Haciendo las arepas...</span>
     </p>
     <p id="curtain-message-coffee" class="curtain-message" data-show-on="coffee">
       <span class="curtain-icon">
-        <ThemeIcon kind="coffee" variant="hero" size={60} />
+        <ThemeIcon kind="coffee" size={56} />
       </span>
       <span class="curtain-text">Sirviendo café...</span>
     </p>
 
-    <!-- CSS Loaders — Pulse spinner -->
+    <!-- GPU-composited pulse ring -->
     <div class="loader" aria-hidden="true"></div>
   </div>
 </div>
@@ -35,17 +35,14 @@ import ThemeIcon from './ThemeIcon.astro';
     justify-content: center;
     pointer-events: none;
     opacity: 0;
-    transform: translateY(-100%);
-    transition: opacity 0.3s ease;
+    transform: translate3d(0, -100%, 0);
   }
 
-  /* Default curtain background */
   .curtain::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
-    transition: background 0.3s ease;
   }
 
   /* Target: Arepa (Light mode) */
@@ -60,30 +57,32 @@ import ThemeIcon from './ThemeIcon.astro';
 
   .curtain.curtain-active {
     opacity: 1;
-    transform: translateY(0);
     pointer-events: all;
-    animation: curtain-slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    will-change: transform;
+    animation: curtain-slide-in 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 
   .curtain.curtain-leaving {
-    animation: curtain-slide-out 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    opacity: 1;
+    will-change: transform;
+    animation: curtain-slide-out 240ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
   }
 
   @keyframes curtain-slide-in {
-    from { transform: translateY(-100%); opacity: 0; }
-    to   { transform: translateY(0); opacity: 1; }
+    from { transform: translate3d(0, -100%, 0); }
+    to   { transform: translate3d(0, 0, 0); }
   }
 
   @keyframes curtain-slide-out {
-    from { transform: translateY(0); opacity: 1; }
-    to   { transform: translateY(-100%); opacity: 1; }
+    from { transform: translate3d(0, 0, 0); }
+    to   { transform: translate3d(0, -100%, 0); }
   }
 
   .curtain-content {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1.5rem;
+    gap: 1.25rem;
   }
 
   .curtain-message {
@@ -100,94 +99,53 @@ import ThemeIcon from './ThemeIcon.astro';
   }
 
   .curtain-icon {
-    font-size: 3rem;
-    color: var(--color-primary);
-    filter: drop-shadow(0 0 10px var(--color-primary));
-    animation: bounce-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    color: #8A5A00;
+  }
+
+  .curtain[data-target-theme="coffee"] .curtain-icon {
+    color: #E8A96B;
   }
 
   .curtain-text {
     font-size: 1.25rem;
     font-weight: 600;
-    color: var(--color-primary);
-    text-shadow: 0 0 20px var(--color-primary);
-    letter-spacing: 0.05em;
-    animation: fade-slide-up 0.4s ease 0.1s both;
+    color: #8A5A00;
+    letter-spacing: 0.04em;
   }
 
-  @keyframes bounce-in {
-    from { transform: scale(0.3); opacity: 0; }
-    to   { transform: scale(1); opacity: 1; }
+  .curtain[data-target-theme="coffee"] .curtain-text {
+    color: #E8A96B;
   }
 
-  @keyframes fade-slide-up {
-    from { transform: translateY(10px); opacity: 0; }
-    to   { transform: translateY(0); opacity: 1; }
-  }
-
-  /* ── CSS Loaders — Pulse ── */
+  /* Pure transform+opacity pulse (zero box-shadow repaint per frame) */
   .loader {
-    width: 40px;
-    aspect-ratio: 1;
+    position: relative;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
-    background: var(--color-primary);
-    box-shadow: 0 0 0 0 var(--color-primary);
-    animation: pulse-loader 1.2s ease-in-out infinite;
-    opacity: 0.8;
-  }
-
-  /* Arepa (Light) overrides */
-  .curtain[data-target-theme="arepa"] .loader {
     background: #F5A623;
-    animation: pulse-loader-arepa 1.2s ease-in-out infinite;
   }
 
-  @keyframes pulse-loader-arepa {
-    0%   { box-shadow: 0 0 0 0 rgba(245,166,35,0.6); }
-    70%  { box-shadow: 0 0 0 20px rgba(245,166,35,0); }
-    100% { box-shadow: 0 0 0 0 rgba(245,166,35,0); }
-  }
-
-  /* Coffee (Dark) overrides */
   .curtain[data-target-theme="coffee"] .loader {
     background: #C8874A;
-    animation: pulse-loader-coffee 1.2s ease-in-out infinite;
   }
 
-  @keyframes pulse-loader-coffee {
-    0%   { box-shadow: 0 0 0 0 rgba(200,135,74,0.6); }
-    70%  { box-shadow: 0 0 0 20px rgba(200,135,74,0); }
-    100% { box-shadow: 0 0 0 0 rgba(200,135,74,0); }
+  .loader::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: inherit;
+    opacity: 0;
+    transform: scale(1);
+  }
+
+  .curtain.curtain-active .loader::after {
+    animation: pulse-ring 650ms ease-out infinite;
+  }
+
+  @keyframes pulse-ring {
+    0%   { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(2.1); opacity: 0; }
   }
 </style>
-
-<script>
-  let curtainObserver: MutationObserver | null = null;
-
-  function initThemeCurtain(): void {
-    const curtain = document.getElementById('theme-curtain');
-    if (!curtain) return;
-
-    // Disconnect existing observer before re-creating
-    if (curtainObserver) {
-      curtainObserver.disconnect();
-      curtainObserver = null;
-    }
-
-    curtainObserver = new MutationObserver(() => {
-      if (curtain.classList.contains('curtain-active')) {
-        const targetTheme = curtain.getAttribute('data-target-theme') || 'coffee';
-        document.querySelectorAll<HTMLElement>('.curtain-message').forEach((msg) => {
-          msg.classList.remove('visible');
-        });
-        const target = document.querySelector<HTMLElement>(
-          `.curtain-message[data-show-on="${targetTheme}"]`
-        );
-        target?.classList.add('visible');
-      }
-    });
-    curtainObserver.observe(curtain, { attributes: true, attributeFilter: ['class'] });
-  }
-
-  document.addEventListener('astro:page-load', initThemeCurtain);
-</script>

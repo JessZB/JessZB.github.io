@@ -1,127 +1,24 @@
 ---
-// ThemeIcon — single source of truth for minimalist Arepa and Coffee icons.
-// `hero` variant is flat-duotone (large display); `ui` variant is stroke-based (small UI controls).
+// ThemeIcon — single uniform minimalist stroke icon for Arepa and Coffee across all sizes.
 interface Props {
   kind: 'arepa' | 'coffee';
-  variant?: 'hero' | 'ui';
   size?: number;
+  strokeWidth?: number;
   class?: string;
 }
 
-const { kind, variant = 'ui', size, class: className = '' } = Astro.props;
-const px = size ?? (variant === 'hero' ? 110 : 22);
+const { kind, size = 22, strokeWidth, class: className = '' } = Astro.props;
+const sw = strokeWidth ?? (size >= 48 ? 1.45 : 1.7);
 ---
 
-{variant === 'hero' && kind === 'arepa' && (
+{kind === 'arepa' ? (
   <svg
-    width={px}
-    height={px}
-    viewBox="0 0 100 100"
-    class={className}
-    aria-hidden="true"
-  >
-    <path
-      d="M38 29 C35 24 41 20 38 15 M50 26 C47 21 53 17 50 12 M62 29 C59 24 65 20 62 15"
-      stroke="#B8761A"
-      stroke-width="2.75"
-      stroke-linecap="round"
-      fill="none"
-      opacity="0.6"
-    />
-    <ellipse cx="50" cy="86" rx="30" ry="3.5" fill="#8A5A00" opacity="0.16" />
-    <path
-      d="M12 53 V62 A38 22 0 0 0 88 62 V53 Z"
-      fill="#D98A1B"
-      stroke="#9A6010"
-      stroke-width="3"
-      stroke-linejoin="round"
-    />
-    <path
-      d="M19 64 Q50 75 81 64"
-      stroke="#9A6010"
-      stroke-width="2"
-      stroke-linecap="round"
-      fill="none"
-      opacity="0.45"
-    />
-    <ellipse
-      cx="50"
-      cy="53"
-      rx="38"
-      ry="22"
-      fill="#F7B93E"
-      stroke="#9A6010"
-      stroke-width="3"
-    />
-    <path
-      d="M24 49 C29 38 41 35 51 35"
-      stroke="#FFE6A3"
-      stroke-width="4"
-      stroke-linecap="round"
-      fill="none"
-      opacity="0.85"
-    />
-    <ellipse cx="36" cy="56" rx="7.5" ry="4" transform="rotate(-10 36 56)" fill="#A66310" opacity="0.6" />
-    <ellipse cx="62" cy="49" rx="6.5" ry="3.5" transform="rotate(14 62 49)" fill="#A66310" opacity="0.55" />
-    <ellipse cx="59" cy="61" rx="4.5" ry="2.5" transform="rotate(-6 59 61)" fill="#A66310" opacity="0.48" />
-  </svg>
-)}
-
-{variant === 'hero' && kind === 'coffee' && (
-  <svg
-    width={px}
-    height={px}
-    viewBox="0 0 100 100"
-    class={className}
-    aria-hidden="true"
-  >
-    <path
-      d="M34 29 C31 24 37 19 34 14 M46 27 C43 22 49 17 46 11 M58 29 C55 24 61 19 58 14"
-      stroke="#E8A96B"
-      stroke-width="2.75"
-      stroke-linecap="round"
-      fill="none"
-      opacity="0.7"
-    />
-    <ellipse cx="46" cy="89" rx="30" ry="3.2" fill="#000000" opacity="0.28" />
-    <path
-      d="M72 46 H77 C85 46 89 51 89 57.5 C89 64 85 69 77 69 H69"
-      stroke="#E8A96B"
-      stroke-width="5.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      fill="none"
-    />
-    <path
-      d="M20 40 H72 V60 C72 73 61 81 46 81 C31 81 20 73 20 60 Z"
-      fill="#C8874A"
-      stroke="#E8A96B"
-      stroke-width="3"
-      stroke-linejoin="round"
-    />
-    <path
-      d="M28 49 V59 C28 66 32 71 38 74"
-      stroke="#F5EBD8"
-      stroke-width="3.25"
-      stroke-linecap="round"
-      fill="none"
-      opacity="0.45"
-    />
-    <ellipse cx="46" cy="40" rx="26" ry="7.5" fill="#E8A96B" />
-    <ellipse cx="46" cy="40.5" rx="22" ry="5.2" fill="#3B2416" />
-    <ellipse cx="41" cy="39.5" rx="9" ry="2.2" fill="#8B5A2B" opacity="0.75" />
-    <path d="M16 84 H76" stroke="#E8A96B" stroke-width="4.5" stroke-linecap="round" />
-  </svg>
-)}
-
-{variant === 'ui' && kind === 'arepa' && (
-  <svg
-    width={px}
-    height={px}
+    width={size}
+    height={size}
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="1.7"
+    stroke-width={sw}
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -129,28 +26,26 @@ const px = size ?? (variant === 'hero' ? 110 : 22);
   >
     <path d="M9.5 6.8 Q8.5 5.2 9.5 3.6 M14.5 6.8 Q13.5 5.2 14.5 3.6" />
     <path d="M3.2 13.5v2a8.8 5.2 0 0 0 17.6 0v-2" />
-    <ellipse cx="12" cy="13.5" rx="8.8" ry="5.2" fill="currentColor" fill-opacity="0.16" />
-    <ellipse cx="8.8" cy="13.2" rx="1.6" ry="0.95" transform="rotate(-12 8.8 13.2)" fill="currentColor" stroke="none" />
-    <ellipse cx="15" cy="12.5" rx="1.4" ry="0.85" transform="rotate(14 15 12.5)" fill="currentColor" stroke="none" />
-    <circle cx="13.2" cy="15.5" r="0.9" fill="currentColor" stroke="none" />
+    <ellipse cx="12" cy="13.5" rx="8.8" ry="5.2" fill="currentColor" fill-opacity="0.14" />
+    <ellipse cx="8.8" cy="13.2" rx="1.5" ry="0.9" transform="rotate(-12 8.8 13.2)" fill="currentColor" stroke="none" />
+    <ellipse cx="15" cy="12.5" rx="1.35" ry="0.8" transform="rotate(14 15 12.5)" fill="currentColor" stroke="none" />
+    <circle cx="13.2" cy="15.5" r="0.85" fill="currentColor" stroke="none" />
   </svg>
-)}
-
-{variant === 'ui' && kind === 'coffee' && (
+) : (
   <svg
-    width={px}
-    height={px}
+    width={size}
+    height={size}
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="1.7"
+    stroke-width={sw}
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
     aria-hidden="true"
   >
     <path d="M8 6.4 Q7 4.9 8 3.4 M12 6.4 Q11 4.9 12 3.4" />
-    <path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z" fill="currentColor" fill-opacity="0.16" />
+    <path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Z" fill="currentColor" fill-opacity="0.14" />
     <path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2" />
     <path d="M3 21h14" />
   </svg>

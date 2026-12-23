@@ -29,7 +29,7 @@ import ProjectCard from './ProjectCard.astro';
       <button
         data-filter="all"
         aria-pressed="true"
-        class="filter-btn active px-1 sm:px-5 py-2 min-h-[44px] rounded-full text-sm font-medium border border-primary text-primary-text bg-primary/10 active:scale-95 transition-all hover:bg-primary/20"
+        class="filter-btn active px-1 sm:px-5 py-2 min-h-[44px] rounded-full text-sm font-medium border border-primary text-primary-text bg-primary/10 active:scale-95 transition-colors duration-200 hover:bg-primary/20"
         data-i18n="projects.filters.all"
       >
         Todos
@@ -37,7 +37,7 @@ import ProjectCard from './ProjectCard.astro';
       <button
         data-filter="own"
         aria-pressed="false"
-        class="filter-btn px-1 sm:px-5 py-2 min-h-[44px] rounded-full text-sm font-medium border border-secondary/30 text-secondary-text hover:bg-secondary/10 active:scale-95 transition-all"
+        class="filter-btn px-1 sm:px-5 py-2 min-h-[44px] rounded-full text-sm font-medium border border-secondary/30 text-secondary-text hover:bg-secondary/10 active:scale-95 transition-colors duration-200"
         data-i18n="projects.filters.own"
       >
         Propios
@@ -45,7 +45,7 @@ import ProjectCard from './ProjectCard.astro';
       <button
         data-filter="collab"
         aria-pressed="false"
-        class="filter-btn px-1 sm:px-5 py-2 min-h-[44px] rounded-full text-sm font-medium border border-highlight/30 text-highlight-text hover:bg-highlight/10 active:scale-95 transition-all"
+        class="filter-btn px-1 sm:px-5 py-2 min-h-[44px] rounded-full text-sm font-medium border border-highlight/30 text-highlight-text hover:bg-highlight/10 active:scale-95 transition-colors duration-200"
         data-i18n="projects.filters.collab"
       >
         Colaborativos
@@ -71,15 +71,23 @@ import ProjectCard from './ProjectCard.astro';
 
   </div>
 
-  <!-- Ambient -->
-  <div class="absolute top-1/4 -left-32 w-64 h-64 bg-primary/5 rounded-full blur-[100px] pointer-events-none" aria-hidden="true"></div>
-  <div class="absolute bottom-1/4 -right-32 w-64 h-64 bg-secondary/5 rounded-full blur-[100px] pointer-events-none" aria-hidden="true"></div>
+  <!-- Ambient glows (radial gradients — zero GPU blur filter cost) -->
+  <div
+    class="absolute top-1/4 -left-32 w-80 h-80 rounded-full pointer-events-none"
+    style="background: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 9%, transparent) 0%, transparent 70%);"
+    aria-hidden="true"
+  ></div>
+  <div
+    class="absolute bottom-1/4 -right-32 w-80 h-80 rounded-full pointer-events-none"
+    style="background: radial-gradient(circle, color-mix(in srgb, var(--color-secondary) 9%, transparent) 0%, transparent 70%);"
+    aria-hidden="true"
+  ></div>
 </section>
 
 <style>
   .filter-btn {
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   }
 
   .filter-btn.active {

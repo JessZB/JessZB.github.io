@@ -11,7 +11,7 @@ import ThemeIcon from './ThemeIcon.astro';
 >
   <!-- Arepa icon (Light mode) -->
   <span id="theme-icon-arepa" class="theme-icon arepa-icon" aria-hidden="true">
-    <ThemeIcon kind="arepa" variant="ui" size={22} />
+    <ThemeIcon kind="arepa" size={22} />
   </span>
 
   <!-- Toggle pill -->
@@ -21,7 +21,7 @@ import ThemeIcon from './ThemeIcon.astro';
 
   <!-- Coffee icon (Dark mode) -->
   <span id="theme-icon-coffee" class="theme-icon coffee-icon" aria-hidden="true">
-    <ThemeIcon kind="coffee" variant="ui" size={22} />
+    <ThemeIcon kind="coffee" size={22} />
   </span>
 </button>
 
@@ -35,7 +35,7 @@ import ThemeIcon from './ThemeIcon.astro';
     border-radius: 9999px;
     padding: 0.3rem 0.6rem;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
     color: var(--color-text-secondary);
     min-height: 44px;
   }
@@ -137,8 +137,10 @@ import ThemeIcon from './ThemeIcon.astro';
 
 <script>
   let themeClickHandler: (() => void) | null = null;
+  let isSwitching = false;
 
   function initThemeToggle(): void {
+    isSwitching = false;
     // Restore theme from localStorage after ClientRouter navigation
     const stored = localStorage.getItem('jesszb-theme');
     if (stored === 'coffee') {
@@ -156,34 +158,41 @@ import ThemeIcon from './ThemeIcon.astro';
     }
 
     function switchTheme(): void {
+      if (isSwitching) return;
       const current = document.documentElement.getAttribute('data-theme') || 'arepa';
       const next = current === 'arepa' ? 'coffee' : 'arepa';
 
-      if (curtain) {
-        curtain.setAttribute('data-target-theme', next);
-        curtain.classList.add('curtain-active');
-
-        setTimeout(() => {
-          document.documentElement.setAttribute('data-theme', next);
-          localStorage.setItem('jesszb-theme', next);
-
-          if (typeof (window as any).refreshThemeTexts === 'function') {
-            (window as any).refreshThemeTexts();
-          }
-
-          setTimeout(() => {
-            curtain.classList.add('curtain-leaving');
-            curtain.classList.remove('curtain-active');
-            
-            setTimeout(() => {
-              curtain.classList.remove('curtain-leaving');
-            }, 500);
-          }, 600);
-        }, 900);
-      } else {
+      if (!curtain) {
         document.documentElement.setAttribute('data-theme', next);
         localStorage.setItem('jesszb-theme', next);
+        (window as any).refreshThemeTexts?.();
+        return;
       }
+
+      isSwitching = true;
+      curtain.setAttribute('data-target-theme', next);
+      curtain.querySelectorAll<HTMLElement>('.curtain-message').forEach((msg) => {
+        msg.classList.toggle('visible', msg.dataset.showOn === next);
+      });
+      curtain.classList.remove('curtain-leaving');
+      curtain.classList.add('curtain-active');
+
+      // Flip theme while curtain covers the viewport (after 220ms slide-in)
+      window.setTimeout(() => {
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('jesszb-theme', next);
+        (window as any).refreshThemeTexts?.();
+
+        window.setTimeout(() => {
+          curtain.classList.remove('curtain-active');
+          curtain.classList.add('curtain-leaving');
+
+          window.setTimeout(() => {
+            curtain.classList.remove('curtain-leaving');
+            isSwitching = false;
+          }, 250);
+        }, 160);
+      }, 230);
     }
 
     themeClickHandler = switchTheme;

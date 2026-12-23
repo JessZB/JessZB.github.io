@@ -48,14 +48,14 @@ import ThemeIcon from './ThemeIcon.astro';
         <!-- Theme-aware counter -->
         <button
           id="fun-counter"
-          class="flex items-center gap-2 px-4 py-2 bg-bg-surface rounded-full border border-primary/10 hover:border-primary/40 transition-all text-sm text-text-muted hover:text-primary-text active:border-primary active:scale-95 group"
+          class="flex items-center gap-2 px-4 py-2 bg-bg-surface rounded-full border border-primary/10 hover:border-primary/40 transition-[border-color,color,transform] duration-200 text-sm text-text-muted hover:text-primary-text active:border-primary active:scale-95 group"
           title="¡Dale click!"
           data-title-es="¡Dale click!"
           data-title-en="Click me!"
         >
           <span id="counter-icon" class="flex items-center justify-center group-hover:scale-125 group-active:scale-125 transition-transform text-primary-text" aria-hidden="true">
-            <ThemeIcon kind="arepa" variant="ui" size={20} class="counter-icon-arepa" />
-            <ThemeIcon kind="coffee" variant="ui" size={20} class="counter-icon-coffee" />
+            <ThemeIcon kind="arepa" size={20} class="counter-icon-arepa" />
+            <ThemeIcon kind="coffee" size={20} class="counter-icon-coffee" />
           </span>
           <span id="counter-count" class="font-mono font-medium">0</span>
           <span
@@ -77,7 +77,7 @@ import ThemeIcon from './ThemeIcon.astro';
         <span data-i18n="footer.backToTop">Volver arriba</span>
       </a>
       <p class="text-text-muted text-sm flex items-center gap-1">
-        <span data-i18n="footer.builtWith">Hecho con Astro · Tailwind · GSAP</span>
+        <span data-i18n="footer.builtWith">Hecho con Astro · Tailwind CSS</span>
         <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" class="text-accent-text inline-block" aria-hidden="true">
           <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
         </svg>
@@ -85,9 +85,17 @@ import ThemeIcon from './ThemeIcon.astro';
     </div>
   </div>
 
-  <!-- Ambient glows -->
-  <div class="absolute -top-10 -right-10 w-40 h-40 bg-primary/5 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
-  <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-secondary/5 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
+  <!-- Ambient glows (radial gradients — zero GPU blur filter cost) -->
+  <div
+    class="absolute -top-10 -right-10 w-48 h-48 rounded-full pointer-events-none"
+    style="background: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 10%, transparent) 0%, transparent 70%);"
+    aria-hidden="true"
+  ></div>
+  <div
+    class="absolute -bottom-10 -left-10 w-48 h-48 rounded-full pointer-events-none"
+    style="background: radial-gradient(circle, color-mix(in srgb, var(--color-secondary) 10%, transparent) 0%, transparent 70%);"
+    aria-hidden="true"
+  ></div>
 </footer>
 
 <style>

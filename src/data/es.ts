@@ -179,7 +179,7 @@ export default {
       "coffee": "Código preparado con paciencia y técnica"
     },
     "backToTop": "Volver arriba",
-    "builtWith": "Hecho con Astro · Tailwind · GSAP",
+    "builtWith": "Hecho con Astro · Tailwind CSS",
     "copyright": "© 2026 JESS<span class='zb-gradient'>ZB</span>.DEV — " + identity.identity.name,
     "counter": {
       "arepa": "arepas consumidas",

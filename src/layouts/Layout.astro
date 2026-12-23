@@ -114,34 +114,38 @@ const translations = {
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
 
-    <!-- Fonts (self-hosted; preload only the above-the-fold files) -->
+    <!-- Fonts (self-hosted; preload only the critical above-the-fold weights) -->
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/chakra-petch-latin-700.woff2" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/chakra-petch-latin-400.woff2" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/chakra-petch-latin-500.woff2" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/chakra-petch-latin-600.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/inter-latin-400-700.woff2" />
 
     <!-- Structured Data (JSON-LD @graph) -->
     <script type="application/ld+json" set:html={JSON.stringify(schemaGraph)} />
 
-    <!-- Theme Init (must run BEFORE paint to avoid flash) -->
+    <!-- Theme Init (must run BEFORE paint to avoid flash & keep ClientRouter swaps in sync) -->
     <script is:inline>
       (function () {
-        var stored = localStorage.getItem('jesszb-theme');
-        var theme;
-        if (stored) {
-          theme = stored === 'coffee' ? 'coffee' : 'arepa';
-        } else {
+        function resolveTheme() {
+          var stored = localStorage.getItem('jesszb-theme');
+          if (stored) return stored === 'coffee' ? 'coffee' : 'arepa';
           var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          theme = prefersDark ? 'coffee' : 'arepa';
+          var theme = prefersDark ? 'coffee' : 'arepa';
           localStorage.setItem('jesszb-theme', theme);
+          return theme;
         }
-        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.setAttribute('data-theme', resolveTheme());
+
+        // Preserve active theme & language on the incoming document BEFORE ClientRouter swaps DOM
+        document.addEventListener('astro:before-swap', function (e) {
+          var incoming = e.newDocument && e.newDocument.documentElement;
+          if (!incoming) return;
+          var activeTheme = document.documentElement.getAttribute('data-theme') || resolveTheme();
+          var activeLang = document.documentElement.getAttribute('data-lang') || localStorage.getItem('jesszb-lang') || 'es';
+          incoming.setAttribute('data-theme', activeTheme);
+          incoming.setAttribute('data-lang', activeLang);
+          incoming.setAttribute('lang', activeLang);
+        });
       })();
     </script>
-
-    <!-- GSAP -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer is:inline></script>
 
     <!-- Client Router for SPA-like navigation -->
     <ClientRouter />
@@ -176,6 +180,12 @@ const translations = {
           }, {});
         }
 
+        // Pre-flatten dictionaries once at startup (zero allocation on clicks/navigations)
+        var _flat = {
+          es: flattenObj(_translations.es, ''),
+          en: flattenObj(_translations.en, ''),
+        };
+
         function detectLang() {
           var stored = localStorage.getItem('jesszb-lang');
           if (stored === 'es' || stored === 'en') return stored;
@@ -188,8 +198,7 @@ const translations = {
         }
 
         function applyTranslations(lang, theme) {
-          var raw = _translations[lang] || _translations.es;
-          var t = flattenObj(raw, '');
+          var t = _flat[lang] || _flat.es;
 
           // Standard keys
           document.querySelectorAll('[data-i18n]').forEach(function (el) {
@@ -237,8 +246,7 @@ const translations = {
         function refreshThemeTexts() {
           var lang = detectLang();
           var theme = getTheme();
-          var raw = _translations[lang] || _translations.es;
-          var t = flattenObj(raw, '');
+          var t = _flat[lang] || _flat.es;
           document.querySelectorAll('[data-i18n-arepa]').forEach(function (el) {
             var keyArepa = el.getAttribute('data-i18n-arepa');
             var keyCoffee = el.getAttribute('data-i18n-coffee');
@@ -269,93 +277,72 @@ const translations = {
       })();
     </script>
 
-    <!-- GSAP Scroll Reveals (IntersectionObserver: no measured positions, so zoom/resize/layout shift cannot break them) -->
+    <!-- Lightweight GPU-composited Scroll Reveals (replaces external GSAP CDN) -->
     <script is:inline>
-      var revealState = { observers: [], pending: [], timer: null, checkTimer: null };
+      (function () {
+        var SEL = '[data-animate], [data-animate-left], [data-animate-right], [data-animate-stagger]';
+        var io = null;
+        var pending = [];
+        var timer = null;
 
-      function revealItem(item) {
-        if (item.done) return;
-        item.done = true;
-        if (item.io) item.io.unobserve(item.el);
-        if (item.stagger) {
-          gsap.to(item.el.children, { opacity: 1, y: 0, duration: 0.6, stagger: 0.1, overwrite: 'auto' });
-        } else {
-          gsap.to(item.el, { opacity: 1, x: 0, y: 0, duration: 0.8, overwrite: 'auto' });
+        function teardown() {
+          if (io) { io.disconnect(); io = null; }
+          pending = [];
+          clearTimeout(timer);
         }
-      }
 
-      // Reveal anything not below the viewport (visible or already scrolled past)
-      function revealReachable() {
-        revealState.pending.forEach(function (item) {
-          if (!item.done && item.el.getBoundingClientRect().top < window.innerHeight) revealItem(item);
-        });
-      }
-
-      function teardownReveals() {
-        revealState.observers.forEach(function (io) { io.disconnect(); });
-        revealState.observers = [];
-        revealState.pending = [];
-        clearTimeout(revealState.timer);
-        window.__revealObservers = revealState.observers;
-      }
-
-      function initScrollAnimations() {
-        teardownReveals();
-        if (typeof gsap === 'undefined') return;
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        if (!('IntersectionObserver' in window)) return;
-
-        var defs = [
-          { sel: '[data-animate]', from: { opacity: 0, y: 40 } },
-          { sel: '[data-animate-left]', from: { opacity: 0, x: -60 } },
-          { sel: '[data-animate-right]', from: { opacity: 0, x: 60 } },
-          { sel: '[data-animate-stagger]', from: { opacity: 0, y: 30 }, stagger: true }
-        ];
-
-        var io = new IntersectionObserver(function (entries) {
-          entries.forEach(function (entry) {
-            var item = entry.target.__revealItem;
-            if (!item || item.done) return;
-            var limit = entry.rootBounds ? entry.rootBounds.bottom : window.innerHeight;
-            if (entry.isIntersecting || entry.boundingClientRect.top < limit) revealItem(item);
+        function revealReachable() {
+          var limit = window.innerHeight * 1.05;
+          pending.forEach(function (el) {
+            if (!el.classList.contains('is-revealed') && el.getBoundingClientRect().top < limit) {
+              el.classList.add('is-revealed');
+              if (io) io.unobserve(el);
+            }
           });
-        }, { threshold: 0, rootMargin: '0px 0px -15% 0px' });
-        revealState.observers.push(io);
-        window.__revealObservers = revealState.observers;
-
-        defs.forEach(function (def) {
-          document.querySelectorAll(def.sel).forEach(function (el) {
-            var item = { el: el, stagger: !!def.stagger, io: io, done: false };
-            el.__revealItem = item;
-            gsap.set(def.stagger ? el.children : el, def.from);
-            revealState.pending.push(item);
-            io.observe(el);
-          });
-        });
-
-        // Belt and braces: reveal whatever is still hidden but reachable
-        revealState.timer = setTimeout(revealReachable, 2500);
-      }
-
-      function scheduleRevealCheck() {
-        clearTimeout(revealState.checkTimer);
-        revealState.checkTimer = setTimeout(revealReachable, 150);
-      }
-      window.addEventListener('resize', scheduleRevealCheck);
-      window.addEventListener('orientationchange', scheduleRevealCheck);
-      if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleRevealCheck);
-
-      // Drop the outgoing page's observers before the DOM is swapped
-      document.addEventListener('astro:before-swap', teardownReveals);
-
-      // gsap is loaded with defer: if it is not ready yet, wait for window load once
-      document.addEventListener('astro:page-load', function () {
-        if (typeof gsap !== 'undefined') {
-          initScrollAnimations();
-        } else if (document.readyState !== 'complete') {
-          window.addEventListener('load', initScrollAnimations, { once: true });
         }
-      });
+
+        function initReveals() {
+          teardown();
+          var els = Array.prototype.slice.call(document.querySelectorAll(SEL));
+          if (els.length === 0) return;
+
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+            els.forEach(function (el) { el.classList.add('is-revealed'); });
+            return;
+          }
+
+          // Mark everything already visible/above fold BEFORE applying reveal-pending (zero blank flash)
+          var limit = window.innerHeight * 1.05;
+          var offscreen = [];
+          els.forEach(function (el) {
+            if (el.getBoundingClientRect().top < limit) {
+              el.classList.add('is-revealed');
+            } else {
+              offscreen.push(el);
+            }
+          });
+
+          document.documentElement.classList.add('reveal-pending');
+
+          if (offscreen.length === 0) return;
+          pending = offscreen;
+
+          io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
+                entry.target.classList.add('is-revealed');
+                io.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0, rootMargin: '0px 0px -8% 0px' });
+
+          offscreen.forEach(function (el) { io.observe(el); });
+          timer = setTimeout(revealReachable, 1500);
+        }
+
+        document.addEventListener('astro:before-swap', teardown);
+        document.addEventListener('astro:page-load', initReveals);
+      })();
     </script>
   </body>
 </html>

@@ -243,17 +243,26 @@ const groups = [
 </style>
 
 <script>
+  let stackObserver: IntersectionObserver | null = null;
+
+  function teardownStackDraw() {
+    stackObserver?.disconnect();
+    stackObserver = null;
+  }
+
   function initStackDraw() {
+    teardownStackDraw();
     const root = document.getElementById('stack');
     if (!root) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
     root.classList.add('draw-ready');
-    const io = new IntersectionObserver((entries) => {
+    stackObserver = new IntersectionObserver((entries) => {
       entries.forEach((e) => {
-        if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+        if (e.isIntersecting) { e.target.classList.add('is-in'); stackObserver?.unobserve(e.target); }
       });
     }, { threshold: 0.2 });
-    root.querySelectorAll('.stack-item, .domain-row').forEach((el) => io.observe(el));
+    root.querySelectorAll('.stack-item, .domain-row').forEach((el) => stackObserver!.observe(el));
   }
   document.addEventListener('astro:page-load', initStackDraw);
+  document.addEventListener('astro:before-swap', teardownStackDraw);
 </script>

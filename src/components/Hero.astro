@@ -6,11 +6,20 @@ import ThemeIcon from './ThemeIcon.astro';
 
 <section id="hero" class="relative min-h-[100svh] flex items-center justify-center overflow-hidden bg-bg-deep bg-grid">
 
-  <!-- Ambient blobs -->
+  <!-- Ambient glows (static radial gradients — zero GPU blur filter cost) -->
   <div class="absolute inset-0 pointer-events-none [contain:layout_paint]" aria-hidden="true">
-    <div class="absolute top-0 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[120px] animate-float"></div>
-    <div class="absolute top-[calc(100svh-24rem)] right-1/4 w-96 h-96 bg-secondary/10 rounded-full blur-[120px] animate-float" style="animation-delay: 2s;"></div>
-    <div class="absolute top-[calc(50svh-250px)] left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-highlight/5 rounded-full blur-[150px]"></div>
+    <div
+      class="absolute top-0 left-1/4 w-[28rem] h-[28rem] rounded-full"
+      style="background: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 12%, transparent) 0%, transparent 70%);"
+    ></div>
+    <div
+      class="absolute top-[calc(100svh-28rem)] right-1/4 w-[28rem] h-[28rem] rounded-full"
+      style="background: radial-gradient(circle, color-mix(in srgb, var(--color-secondary) 12%, transparent) 0%, transparent 70%);"
+    ></div>
+    <div
+      class="absolute top-[calc(50svh-260px)] left-1/2 -translate-x-1/2 w-[34rem] h-[34rem] rounded-full"
+      style="background: radial-gradient(circle, color-mix(in srgb, var(--color-highlight) 7%, transparent) 0%, transparent 70%);"
+    ></div>
   </div>
 
   <!-- Particles -->
@@ -24,23 +33,21 @@ import ThemeIcon from './ThemeIcon.astro';
       <div id="hero-icon-arepa" class="hero-icon">
         <ThemeIcon
           kind="arepa"
-          variant="hero"
-          size={110}
-          class="mx-auto w-20 h-20 sm:w-[110px] sm:h-[110px] animate-float drop-shadow-[0_0_24px_rgba(245,197,66,0.45)]"
+          size={92}
+          class="mx-auto w-20 h-20 sm:w-[92px] sm:h-[92px] text-primary-text animate-float"
         />
       </div>
       <div id="hero-icon-coffee" class="hero-icon hidden">
         <ThemeIcon
           kind="coffee"
-          variant="hero"
-          size={110}
-          class="mx-auto w-20 h-20 sm:w-[110px] sm:h-[110px] animate-float drop-shadow-[0_0_24px_rgba(200,135,74,0.45)]"
+          size={92}
+          class="mx-auto w-20 h-20 sm:w-[92px] sm:h-[92px] text-primary animate-float"
         />
       </div>
     </div>
 
     <!-- Badge -->
-    <div class="mb-5 sm:mb-6 inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-bg-surface border border-primary/30 shadow-sm text-sm font-heading font-medium text-text-primary hover:border-primary transition-colors">
+    <div class="mb-5 sm:mb-6 inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-bg-surface border border-primary/55 shadow-sm text-sm font-heading font-semibold text-text-primary hover:border-primary transition-colors">
       <span class="relative flex h-2.5 w-2.5">
         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
         <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-secondary"></span>
@@ -95,11 +102,17 @@ import ThemeIcon from './ThemeIcon.astro';
 
 <style>
   .hero-icon {
-    transition: opacity 0.5s ease;
+    transition: opacity 0.3s ease;
   }
 
   .hero-icon.hidden {
     display: none;
+  }
+
+  #hero.is-offscreen .animate-float,
+  #hero.is-offscreen .animate-ping,
+  #hero.is-offscreen :global(.particle) {
+    animation-play-state: paused;
   }
 </style>
 
@@ -172,63 +185,75 @@ import ThemeIcon from './ThemeIcon.astro';
     setTimeout(type, 600);
   }
 
-  // Particles
+  // Particles (theme-reactive via CSS custom properties — zero DOM teardown on theme change)
   function createParticles(): void {
-    const colors = ['#F5C542', '#E74C3C', '#16A085', '#9B59B6', '#FFD966', '#1ABC9C', '#FF6B6B', '#BB8FCE'];
-    const coffeeColors = ['#C8874A', '#A0404A', '#7BAE8C', '#8B6B8B', '#E8A96B', '#C4606A', '#9DC9AB', '#AA8DAA'];
     const container = document.getElementById('particles-container');
-    if (!container) return;
-
-    const theme = document.documentElement.getAttribute('data-theme') || 'arepa';
-    const palette = theme === 'coffee' ? coffeeColors : colors;
-
-    container.innerHTML = '';
+    if (!container || container.childElementCount > 0) return;
     if (prefersReducedMotion()) return;
-    for (let i = 0; i < 18; i++) {
+
+    const paletteVars = [
+      'var(--color-primary)',
+      'var(--color-secondary)',
+      'var(--color-accent)',
+      'var(--color-highlight)',
+      'var(--color-primary-light)',
+      'var(--color-secondary-light)',
+    ];
+
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 10; i++) {
       const particle = document.createElement('div');
-      particle.classList.add('particle');
-      const size = Math.random() * 4 + 2;
+      particle.className = 'particle';
+      const size = Math.random() * 4 + 2.5;
       particle.style.cssText = `
-        position: absolute;
-        border-radius: 50%;
         width: ${size}px;
         height: ${size}px;
-        background: ${palette[Math.floor(Math.random() * palette.length)]};
+        background: ${paletteVars[i % paletteVars.length]};
         left: ${Math.random() * 100}%;
         top: ${Math.random() * 100}%;
-        opacity: ${Math.random() * 0.5 + 0.1};
-        box-shadow: 0 0 ${size * 2}px currentColor;
-        animation: float ${Math.random() * 6 + 4}s ease-in-out ${Math.random() * 6}s infinite;
-        pointer-events: none;
+        opacity: ${(Math.random() * 0.35 + 0.15).toFixed(2)};
+        animation: float ${(Math.random() * 6 + 5).toFixed(1)}s ease-in-out ${(Math.random() * 4).toFixed(1)}s infinite;
       `;
-      container.appendChild(particle);
+      frag.appendChild(particle);
     }
+    container.appendChild(frag);
   }
 
-  // MutationObserver for theme/lang changes on <html>
+  // MutationObserver for theme/lang changes on <html> & offscreen pause observer
   let themeLangObserver: MutationObserver | null = null;
+  let heroVisibilityObserver: IntersectionObserver | null = null;
+
+  function teardownHero(): void {
+    themeLangObserver?.disconnect();
+    themeLangObserver = null;
+    heroVisibilityObserver?.disconnect();
+    heroVisibilityObserver = null;
+  }
 
   function initHero(): void {
-    // Guard: skip if hero elements don't exist (page-specific component)
-    if (!document.getElementById('typing-text')) return;
-
-    // Disconnect existing observer before re-creating
-    if (themeLangObserver) {
-      themeLangObserver.disconnect();
-      themeLangObserver = null;
-    }
+    teardownHero();
+    const heroEl = document.getElementById('hero');
+    if (!heroEl || !document.getElementById('typing-text')) return;
 
     syncHeroIcon();
     createParticles();
     startTyping();
 
+    if ('IntersectionObserver' in window) {
+      heroVisibilityObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          heroEl.classList.toggle('is-offscreen', !entry.isIntersecting);
+        });
+      });
+      heroVisibilityObserver.observe(heroEl);
+    }
+
     const htmlEl = document.documentElement;
     themeLangObserver = new MutationObserver((mutations) => {
       let shouldRetype = false;
-      mutations.forEach(mutation => {
+      mutations.forEach((mutation) => {
         if (mutation.attributeName === 'data-theme') {
           syncHeroIcon();
-          createParticles();
           shouldRetype = true;
         }
         if (mutation.attributeName === 'data-lang') {
@@ -248,4 +273,5 @@ import ThemeIcon from './ThemeIcon.astro';
   }
 
   document.addEventListener('astro:page-load', initHero);
+  document.addEventListener('astro:before-swap', teardownHero);
 </script>
