@@ -7,7 +7,7 @@ export default {
   "site": {
     "name": "JESSZB.DEV",
     "tagline": "Code with Venezuelan flavor",
-    "description": "Portfolio of Jesús Zapata — Venezuelan Computer Engineer and Full-Stack Developer with 3+ years of professional experience."
+    "description": "Portfolio of Jesús Zapata (JESSZB.DEV): Computer Engineer, IT Analyst & Full-Stack Developer with 3+ years in PHP, Node.js, TypeScript, React & AI."
   },
   "hero": {
     "greeting": "Hi, I'm Jesús Zapata",

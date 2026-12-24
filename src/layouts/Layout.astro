@@ -228,6 +228,12 @@ const translations = {
 
           // html lang attribute
           document.documentElement.setAttribute('lang', lang);
+
+          // Keep homepage meta description aligned with active language (e.g. Googlebot en-US)
+          if (window.location.pathname === '/' && t['site.description'] !== undefined) {
+            var metaDesc = document.querySelector('meta[name="description"]');
+            if (metaDesc) metaDesc.setAttribute('content', t['site.description']);
+          }
         }
 
         function updateLang(lang) {

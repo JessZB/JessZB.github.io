@@ -7,7 +7,7 @@ export default {
   "site": {
     "name": "JESSZB.DEV",
     "tagline": "Código con sazón venezolana",
-    "description": "Portafolio de Jesús Zapata — Ingeniero en Informática y Desarrollador Full-Stack venezolano con más de 3 años de experiencia profesional."
+    "description": "Portafolio de Jesús Zapata (JESSZB.DEV): Ingeniero en Informática, Analista IT y Desarrollador Full-Stack con +3 años en PHP, Node.js, TypeScript, React e IA."
   },
   "hero": {
     "greeting": "Hola, soy Jesús Zapata",
